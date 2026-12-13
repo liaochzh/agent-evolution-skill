@@ -200,7 +200,7 @@ retired ◀──(<0.2 且 harmful>=2)── pending/active
 | 命令 | 说明 |
 |---|---|
 | `export [--format json\|md] [--kind all\|lessons\|rules\|errors\|insights] [--out path] [--no-redact]` | 无 `--out` 时输出到 stdout |
-| `import <bundle.json> [--dry-run] [--cap 0.6] [--no-cap]` | 冲突 ID 跳过并报告；新经验置信度默认封顶 0.6 |
+| `import <bundle.json> [--dry-run] [--cap 0.6] [--no-cap] [--on-conflict skip\|rename\|overwrite]` | 同 id 同内容跳过（幂等）；同 id 不同内容默认 `--on-conflict rename`，以 `<id>-<hash前6位>` 新 id 落库；`skip` 保留原记录，`overwrite` 覆盖同 id；新经验置信度默认封顶 0.6 |
 | `crystallize [--domain d] [--min-confidence 0.8] [--write] [--name slug]` | 高置信经验 → SKILL.md 草稿；`--write` 写入 `<state目录>/evolved/<name>/SKILL.md` |
 
 ## 数据模型
