@@ -178,7 +178,7 @@ function printUsage() {
 维护:
   dedupe [--kind all|lessons|errors|insights|rules] [--threshold 0.55]
   export [--format json|md] [--kind all] [--out path] [--no-redact]
-  import <bundle.json> [--dry-run] [--cap 0.6] [--no-cap]
+  import <bundle.json> [--dry-run] [--cap 0.6] [--no-cap] [--on-conflict skip|rename|overwrite]
   crystallize [--domain d] [--min-confidence 0.8] [--write] [--name slug]
   prune [--days 90] [--pending-days 30] [--apply] [--global]
   rule-remove <id> [reason] [--apply]

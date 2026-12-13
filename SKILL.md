@@ -66,7 +66,7 @@ node <S>/scripts/evolution.js doctor --days 30
 | 错误与洞察 | `error-add / error-update / error-analyze / insight-add / insight-update / insight-migrate / insight-similar` |
 | 规则与身份 | `add-rule / check / violation / stats / identity / identity-update / evolve` |
 | 维护 | `dedupe / prune [--apply] / rule-remove [--apply] / events / report / heartbeat / detect` |
-| 迁移与结晶 | `export [--format json\|md] [--out path]` / `import <bundle.json> [--dry-run] [--cap 0.6]` / `crystallize [--write]` |
+| 迁移与结晶 | `export [--format json\|md] [--out path]` / `import <bundle.json> [--dry-run] [--cap 0.6] [--on-conflict skip\|rename\|overwrite]` / `crystallize [--write]` |
 
 完整参数、数据模型与示例见 `references/cli.md`；设计取舍与评分公式见 `references/design.md`。
 
@@ -94,4 +94,5 @@ node <S>/scripts/evolution.js doctor --days 30
 - `bootstrap` 只读：不迁移、不写 `.bak`、忽略 `--touch`。
 - 日志默认脱敏（token / 邮箱 / 家目录）；`export` 默认脱敏。
 - `import` 默认把置信度封顶 0.6，避免跨项目污染；确认来源可信再用 `--no-cap`。
+- `import` 遇同 id 不同内容时按指纹比对：默认 `--on-conflict rename` 以 `<id>-<hash前6位>` 新 id 落库（原记录不覆盖、重复导入幂等），`skip` 保留原记录，`overwrite` 才覆盖同 id。
 - `lesson-promote --global` 只复制 trigger / action / domain 与置信度，不复制可能含项目细节的 evidence note。
