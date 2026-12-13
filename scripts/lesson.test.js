@@ -53,6 +53,45 @@ describe('lesson', () => {
     assert.throws(() => registry['lesson-add']('L-002', '', 'a'), /trigger/);
   });
 
+  it('lesson-add auto-generates a unique id from the auto keyword', () => {
+    const result = registry['lesson-add']('auto', 't', 'a', 'testing', '0.8');
+    assert.strictEqual(result.success, true);
+    assert.strictEqual(result.auto_id, true);
+    assert.match(result.id, /^L-/);
+    assert.strictEqual(result.lesson.domain, 'testing');
+    assert.strictEqual(result.lesson.confidence, 0.8);
+    assert.ok(storage.load().lessons[result.id]);
+  });
+
+  it('lesson-add auto-generates a unique id with --auto-id', () => {
+    const first = registry['lesson-add']('auto', 't1', 'a1');
+    const second = registry['lesson-add']('t2', 'a2', '--auto-id');
+    assert.strictEqual(second.success, true);
+    assert.strictEqual(second.auto_id, true);
+    assert.match(second.id, /^L-/);
+    assert.notStrictEqual(second.id, first.id);
+
+    const state = storage.load();
+    assert.strictEqual(Object.keys(state.lessons).length, 2);
+    assert.ok(state.lessons[first.id]);
+    assert.ok(state.lessons[second.id]);
+  });
+
+  it('lesson-add treats "-" as auto and keeps explicit ids working', () => {
+    const auto = registry['lesson-add']('-', 't', 'a');
+    assert.match(auto.id, /^L-/);
+
+    const explicit = registry['lesson-add']('L-900', 't2', 'a2');
+    assert.strictEqual(explicit.id, 'L-900');
+    assert.strictEqual(explicit.auto_id, false);
+  });
+
+  it('lesson-add duplicate id error hints at auto id', () => {
+    registry['lesson-add']('L-001', 't', 'a');
+    assert.throws(() => registry['lesson-add']('L-001', 't2', 'a2'), /already exists/);
+    assert.throws(() => registry['lesson-add']('L-001', 't2', 'a2'), /--auto-id/);
+  });
+
   it('helpful feedback raises confidence and can activate', () => {
     registry['lesson-add']('L-001', 't', 'a');
     registry['lesson-feedback']('L-001', 'helpful', 'worked');

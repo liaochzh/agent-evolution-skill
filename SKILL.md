@@ -37,6 +37,7 @@ node <S>/scripts/evolution.js bootstrap "修改登录接口"
 node <S>/scripts/evolution.js search "token 过期"
 
 # 2. 任务中：记录原子经验（confidence 默认 0.5，0.6 起才会被 recall）
+#    id 想省心可传 auto / - 自动生成唯一 id，或写成 lesson-add "<trigger>" "<action>" --auto-id
 node <S>/scripts/evolution.js lesson-add L-001 "修改共享代码前" "先 grep 调用方" \
   --domain workflow --confidence 0.7 --evidence "上次漏改调用方导致回归"
 
@@ -61,7 +62,7 @@ node <S>/scripts/evolution.js doctor --days 30
 | 体检 | `doctor [--days 90] [--fix] [--json]`；`--fix` 先备份再归一 config，不删条目 |
 | 召回 | `recall [query] [--limit 8] [--threshold 0.5] [--domain d] [--no-rules] [--touch] [--json]` |
 | 历史检索 | `search "<query>" [--kind all\|errors\|insights\|lessons\|reviews\|rules] [--limit 10] [--min-score 0.15] [--json]` |
-| 经验 | `lesson-add / lesson-feedback / lesson-promote [--global] / lesson-retire / lesson-edit / lesson-list [--global] / lesson-show / lesson-merge` |
+| 经验 | `lesson-add`（id 传 `auto` / `-` 或加 `--auto-id` 自动生成唯一 id）/ `lesson-feedback / lesson-promote [--global] / lesson-retire / lesson-edit / lesson-list [--global] / lesson-show / lesson-merge` |
 | 复盘 | `review-task / review-list / review-detail <id\|index> / review-link / review-learning` |
 | 错误与洞察 | `error-add / error-update / error-analyze / insight-add / insight-update / insight-migrate / insight-similar` |
 | 规则与身份 | `add-rule / check / violation / stats / identity / identity-update / evolve` |

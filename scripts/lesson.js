@@ -6,11 +6,15 @@ const {
   similarity,
   parseArgs,
   flagNumber,
+  genLessonId,
   recordEvent
 } = require('./shared');
 
 const DELTA_HELPFUL = 0.08;
 const DELTA_HARMFUL = -0.20;
+
+/** 自动 id 撞车重试上限；超限宁可报错也不覆盖已有经验 */
+const AUTO_ID_ATTEMPTS = 10;
 
 const DEFAULT_LIFECYCLE = {
   activateConfidence: 0.6,
@@ -51,6 +55,29 @@ function buildLesson(state, { trigger, action, domain = 'general', confidence = 
     lesson.evidence.push({ type: 'observation', note: String(note).slice(0, 300), at: now });
   }
   return lesson;
+}
+
+/** `auto` / `-` 视为「自动生成 id」字面量 */
+function isAutoId(value) {
+  if (typeof value !== 'string') return false;
+  const token = value.trim();
+  return token === '-' || token.toLowerCase() === 'auto';
+}
+
+/**
+ * 生成不与 state 已有 id（及批内 reserved）冲突的经验 id；
+ * 撞车就重试，绝不复用已有记录。wrap-up 与 lesson-add 共用。
+ */
+function uniqueLessonId(state, reserved) {
+  const skip = reserved instanceof Set ? reserved : null;
+  for (let attempt = 0; attempt < AUTO_ID_ATTEMPTS; attempt++) {
+    const candidate = genLessonId();
+    if (!state.lessons[candidate] && !(skip && skip.has(candidate))) return candidate;
+  }
+  throw new Error(
+    `Failed to generate a unique lesson id after ${AUTO_ID_ATTEMPTS} attempts. `
+    + 'Pass an explicit id instead.'
+  );
 }
 
 function register(registry, storage) {
@@ -137,23 +164,48 @@ function register(registry, storage) {
     };
   }
 
+  /**
+   * 两种调用形态（位置参数会因自动 id 整体左移）：
+   *   显式 id：lesson-add <id> <trigger> <action> [domain] [confidence]
+   *   自动 id：lesson-add auto <trigger> <action> ...  或  lesson-add <trigger> <action> --auto-id
+   */
   registry['lesson-add'] = (id, trigger, action, ...rest) => {
-    const { positional, flags } = parseArgs(rest);
     const state = storage.load();
-    const lessonId = requireText(id, 'id');
-    const triggerText = requireText(trigger, 'trigger');
-    const actionText = requireText(action, 'action');
 
-    if (state.lessons[lessonId]) {
-      throw new Error(`Lesson ${lessonId} already exists. Use lesson-edit / lesson-feedback, or lesson-merge.`);
+    // 第三个形参可能被 flag 占用（如 `lesson-add t a --auto-id`），故从 action 起统一解析；
+    // action 是值时占掉 positional 首项，需剥掉后才是 domain / confidence。
+    const tail = [action, ...rest].filter(value => value !== undefined && value !== null);
+    const { positional, flags } = parseArgs(tail);
+    const actionIsValue = typeof action === 'string' && !action.startsWith('--');
+
+    let head = [id, trigger].filter(value => value !== undefined && value !== null);
+    if (actionIsValue) head.push(action);
+
+    const wantsAuto = flags['auto-id'] === true || isAutoId(head[0]);
+    let extra = actionIsValue ? positional.slice(1) : positional;
+    if (wantsAuto) {
+      // 吞掉 id 位置的 auto 字面量，`lesson-add auto t a --auto-id` 也只算一次
+      if (isAutoId(head[0])) head = head.slice(1);
+      extra = head.slice(2).concat(extra);
     }
 
-    const domain = String(flags.domain || positional[0] || 'general');
+    const lessonId = wantsAuto ? uniqueLessonId(state) : requireText(head[0], 'id');
+    const triggerText = requireText(wantsAuto ? head[0] : head[1], 'trigger');
+    const actionText = requireText(wantsAuto ? head[1] : head[2], 'action');
+
+    if (state.lessons[lessonId]) {
+      throw new Error(
+        `Lesson ${lessonId} already exists. Use lesson-edit / lesson-feedback, or lesson-merge. `
+        + 'Or pass "auto" / "-" as id (or --auto-id) to generate a unique id.'
+      );
+    }
+
+    const domain = String(flags.domain || extra[0] || 'general');
     const lesson = buildLesson(state, {
       trigger: triggerText,
       action: actionText,
       domain,
-      confidence: flagNumber(flags.confidence ?? positional[1], 0.5),
+      confidence: flagNumber(flags.confidence ?? extra[1], 0.5),
       note: flags.evidence
     });
 
@@ -161,7 +213,7 @@ function register(registry, storage) {
     recordEvent(state, 'lesson-add', lessonId, `${triggerText} -> ${actionText}`);
     storage.save(state);
 
-    return { success: true, lesson, similar: findSimilar(state, `${triggerText} ${actionText}`, lessonId) };
+    return { success: true, id: lessonId, auto_id: wantsAuto, lesson, similar: findSimilar(state, `${triggerText} ${actionText}`, lessonId) };
   };
 
   registry['lesson-feedback'] = (id, outcome, note) => {
@@ -371,4 +423,4 @@ function register(registry, storage) {
   };
 }
 
-module.exports = { register, buildLesson, lifecycleOf };
+module.exports = { register, buildLesson, lifecycleOf, isAutoId, uniqueLessonId };

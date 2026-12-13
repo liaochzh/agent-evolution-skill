@@ -140,7 +140,8 @@ function printUsage() {
   evolve <change> <trigger>     记录进化事件
 
 经验（推荐日常使用）:
-  lesson-add <id> <trigger> <action> [--domain d] [--confidence 0.5] [--evidence "..."]
+  lesson-add <id|auto> <trigger> <action> [--domain d] [--confidence 0.5] [--evidence "..."]
+             id 传 auto / - 自动生成唯一 id；或 lesson-add <trigger> <action> --auto-id
   lesson-feedback <id> <helpful|harmful> [note]
   lesson-promote <id> [--global] [--force]  提升为 active；--global 写入跨项目经验库
   lesson-retire <id> [reason] [--global]
@@ -200,6 +201,7 @@ function printUsage() {
   node evolution.js init
   node evolution.js recall "修改登录逻辑"
   node evolution.js lesson-add L-001 "修改共享代码前" "先 grep 调用方" --domain workflow --confidence 0.7
+  node evolution.js lesson-add auto "改公共函数前" "先查所有调用方" --domain refactor
   node evolution.js lesson-feedback L-001 helpful "避免了一次回归"
   node evolution.js lesson-promote L-001 --global
   node evolution.js review-task "实现登录" 90 "核心逻辑完成" "需加错误处理"

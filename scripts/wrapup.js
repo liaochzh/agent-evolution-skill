@@ -2,12 +2,11 @@ const {
   parseArgs,
   parseArrayParam,
   genReviewId,
-  genLessonId,
   recordEvent,
   nowIso,
   similarity
 } = require('./shared');
-const { buildLesson, lifecycleOf } = require('./lesson');
+const { buildLesson, lifecycleOf, isAutoId, uniqueLessonId } = require('./lesson');
 
 function requireText(value, name) {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -89,10 +88,17 @@ function register(registry, storage) {
       }
       const trigger = requireText(String(input.trigger ?? ''), `--lessons[${index}].trigger`);
       const action = requireText(String(input.action ?? ''), `--lessons[${index}].action`);
-      const lessonId = input.id ? requireText(String(input.id), `--lessons[${index}].id`) : genLessonId();
+      // id 缺省或传 auto / - 均视为自动生成；批内已占用的 id 也避开
+      const rawId = input.id;
+      const lessonId = rawId === undefined || rawId === null || String(rawId).trim() === '' || isAutoId(String(rawId))
+        ? uniqueLessonId(state, seenIds)
+        : requireText(String(rawId), `--lessons[${index}].id`);
 
       if (state.lessons[lessonId]) {
-        throw new Error(`Lesson ${lessonId} already exists. Use lesson-edit / lesson-feedback, or lesson-merge.`);
+        throw new Error(
+          `Lesson ${lessonId} already exists. Use lesson-edit / lesson-feedback, or lesson-merge. `
+          + 'Omit id or pass "auto" to generate a unique id.'
+        );
       }
       if (seenIds.has(lessonId)) {
         throw new Error(`Duplicate lesson id in --lessons: ${lessonId}`);

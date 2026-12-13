@@ -62,6 +62,21 @@ describe('wrap-up', () => {
     assert.deepStrictEqual(after, before);
   });
 
+  it('treats auto / - lesson ids as auto-generated and keeps them distinct', () => {
+    const payload = JSON.stringify([
+      { id: 'auto', trigger: 't1', action: 'a1' },
+      { id: '-', trigger: 't2', action: 'a2' }
+    ]);
+    const result = registry['wrap-up']('任务', '80', 'h', 'i', '--lessons', payload);
+    assert.strictEqual(result.lessons.length, 2);
+    for (const item of result.lessons) assert.match(item.id, /^L-/);
+    assert.notStrictEqual(result.lessons[0].id, result.lessons[1].id);
+
+    const state = storage.load();
+    assert.ok(state.lessons[result.lessons[0].id]);
+    assert.ok(state.lessons[result.lessons[1].id]);
+  });
+
   it('rejects a lesson id that already exists and writes nothing', () => {
     registry['lesson-add']('L-100', '旧经验', '旧动作', '--confidence', '0.7');
     const before = fs.readFileSync(STATE);

@@ -36,7 +36,7 @@
 `wrap-up` 校验（任一失败零落盘）：
 
 - `completion` 必须是 0-100 的整数（与 `review-task` 的静默 clamp 不同）；
-- `--lessons` 必须是合法 JSON 数组；元素 `trigger` / `action` 非空，`id` 不与已有经验冲突且批内唯一，`confidence ∈ [0.05, config.lifecycle.maxConfidence]`；
+- `--lessons` 必须是合法 JSON 数组；元素 `trigger` / `action` 非空，`id` 不与已有经验冲突且批内唯一（`id` 缺省或传 `auto` / `-` 时自动生成唯一 id），`confidence ∈ [0.05, config.lifecycle.maxConfidence]`；
 - `--link-error` / `--link-insight` 的 id 必须已存在；
 - 返回 `duplicateHints`（相似度 ≥ 0.6 的前 3 条），仅提示不阻断。
 
@@ -85,7 +85,7 @@
 
 | 命令 | 说明 |
 |---|---|
-| `lesson-add <id> <trigger> <action> [domain] [confidence]` | 新增经验。可选 `--domain`、`--confidence`、`--evidence` |
+| `lesson-add <id\|auto> <trigger> <action> [domain] [confidence]` / `lesson-add <trigger> <action> --auto-id` | 新增经验。id 传 `auto` / `-` 或加 `--auto-id` 时自动生成唯一 id（`L-<ts>-<rand4>`，与已有 id 撞车自动重试，上限 10 次），返回含 `id` / `auto_id`；显式 id 行为不变，重复时报错并提示自动 id 用法。可选 `--domain`、`--confidence`、`--evidence` |
 | `lesson-feedback <id> <helpful\|harmful> [note]` | 反馈：`+0.08` / `-0.20`，写入证据 |
 | `lesson-promote <id> [--global] [--force]` | 提升为 active（可复活 retired）；`--global` 写入跨项目经验库 |
 | `lesson-retire <id> [reason] [--global]` | 手工退役（可指定全局库） |
